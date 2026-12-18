@@ -1,0 +1,102 @@
+{% extends "leaves/base.html" %}
+
+{% block title %}Employees{% endblock %}
+{% block page_title %}Employees{% endblock %}
+
+{% block content %}
+<div class="saas-card">
+    <div class="saas-card-header flex-wrap">
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="saas-card-title">
+                <i class="bi bi-people"></i>
+                Staff Directory ({{ current_year }})
+            </h2>
+            <span class="matte-pill pill-primary tabular-nums">{{ employee_summaries|length }}</span>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <form method="get" action="{% url 'employee_list' %}" class="d-flex align-items-center gap-2">
+                <select
+                    name="department"
+                    class="form-select form-select-sm"
+                    style="min-width: 175px;"
+                    onchange="this.form.submit()"
+                    aria-label="Filter by department"
+                >
+                    <option value="">All Departments</option>
+                    {% for dept in departments %}
+                        <option value="{{ dept.id }}" {% if selected_department == dept.id %}selected{% endif %}>
+                            {{ dept.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <noscript>
+                    <button type="submit" class="btn btn-matte-outline btn-sm">Filter</button>
+                </noscript>
+            </form>
+            {% if selected_department %}
+                <a href="{% url 'employee_list' %}" class="btn btn-matte-outline btn-sm">Reset</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if employee_summaries %}
+        <div class="table-responsive">
+            <table class="table saas-table">
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th>Joined</th>
+                        <th class="text-end">Quota</th>
+                        <th class="text-end">Used</th>
+                        <th class="text-end">Remaining</th>
+                        <th style="width: 210px;">Usage</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in employee_summaries %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar-chip">{{ item.employee.name|slice:":1"|upper }}</span>
+                                <span class="fw-semibold">{{ item.employee.name }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="matte-pill pill-neutral">{{ item.employee.department.name }}</span>
+                        </td>
+                        <td class="tabular-nums text-secondary">
+                            {{ item.employee.joining_date|date:"j M Y" }}
+                        </td>
+                        <td class="text-end tabular-nums text-secondary">{{ item.quota }}d</td>
+                        <td class="text-end tabular-nums text-secondary">{{ item.used_days }}d</td>
+                        <td class="text-end tabular-nums">
+                            <span class="fw-bold {% if item.remaining_days <= 3 %}text-danger{% elif item.remaining_days <= 6 %}text-warning-emphasis{% else %}text-success{% endif %}">
+                                {{ item.remaining_days }}d
+                            </span>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="quota-progress flex-grow-1">
+                                    <div
+                                        class="quota-progress-bar {% if item.remaining_days <= 3 or item.used_pct >= 80 %}bar-crimson{% elif item.remaining_days <= 6 or item.used_pct >= 55 %}bar-amber{% else %}bar-emerald{% endif %}"
+                                        style="width: {{ item.used_pct }}%;"
+                                    ></div>
+                                </div>
+                                <span class="small text-secondary tabular-nums" style="width: 34px; text-align: right;">{{ item.used_pct }}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-people"></i></div>
+            <div class="fw-semibold text-dark">No employees found</div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

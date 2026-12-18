@@ -1,0 +1,102 @@
+{% extends "leaves/base.html" %}
+
+{% block title %}Departments{% endblock %}
+{% block page_title %}Departments{% endblock %}
+
+{% block content %}
+{% if department_summaries %}
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+    {% for item in department_summaries %}
+    <div class="col">
+        <div class="saas-card h-100 d-flex flex-column">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">
+                    <i class="bi bi-building"></i>
+                    {{ item.department.name }}
+                </h2>
+
+                {% if item.is_understaffed_today %}
+                    <span class="matte-pill pill-crimson">
+                        <span class="status-dot"></span> Understaffed
+                    </span>
+                {% elif item.upcoming_warnings %}
+                    <span class="matte-pill pill-amber">
+                        <span class="status-dot"></span> 7d Alert
+                    </span>
+                {% else %}
+                    <span class="matte-pill pill-emerald">
+                        <span class="status-dot"></span> Healthy
+                    </span>
+                {% endif %}
+            </div>
+
+            <div class="saas-card-body flex-grow-1 d-flex flex-column justify-content-between">
+                <!-- Key Metrics -->
+                <div class="row g-2 mb-3">
+                    <div class="col-4">
+                        <div class="dept-stat-box">
+                            <div class="dept-stat-value tabular-nums">{{ item.total_staff }}</div>
+                            <div class="dept-stat-label">Staff</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="dept-stat-box">
+                            <div class="dept-stat-value tabular-nums">{{ item.department.min_staff_present }}</div>
+                            <div class="dept-stat-label">Min Floor</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="dept-stat-box {% if item.is_understaffed_today %}stat-danger{% else %}stat-healthy{% endif %}">
+                            <div class="dept-stat-value tabular-nums">{{ item.present_today }}</div>
+                            <div class="dept-stat-label">Present</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7-Day Coverage Status -->
+                <div class="mb-3">
+                    {% if item.upcoming_warnings %}
+                        <div class="d-flex flex-column gap-2">
+                            {% for warning in item.upcoming_warnings %}
+                            <div class="matte-alert matte-alert-warning py-2 px-3 mb-0 d-flex align-items-center justify-content-between gap-2">
+                                <span class="small fw-semibold tabular-nums">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>
+                                    {{ warning.date|date:"D, j M" }}
+                                </span>
+                                <span class="matte-pill pill-crimson tabular-nums">
+                                    {{ warning.present_staff }} / {{ warning.min_staff_present }}
+                                </span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="matte-alert matte-alert-success py-2 px-3 mb-0 small fw-medium">
+                            <i class="bi bi-check-circle me-1"></i>
+                            7-day coverage met
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Quick Links -->
+                <div class="pt-3 border-top d-flex align-items-center justify-content-between" style="border-color: var(--border-color) !important;">
+                    <a href="{% url 'employee_list' %}?department={{ item.department.id }}" class="small text-decoration-none fw-semibold" style="color: var(--primary);">
+                        Staff <i class="bi bi-arrow-right-short"></i>
+                    </a>
+                    <a href="{% url 'leave_list' %}?department={{ item.department.id }}" class="small text-decoration-none fw-medium text-secondary">
+                        Requests <i class="bi bi-arrow-right-short"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="saas-card">
+    <div class="empty-state">
+        <div class="empty-state-icon"><i class="bi bi-building"></i></div>
+        <div class="fw-semibold text-dark">No departments found</div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

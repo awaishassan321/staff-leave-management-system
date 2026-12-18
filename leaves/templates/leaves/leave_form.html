@@ -1,0 +1,132 @@
+{% extends "leaves/base.html" %}
+
+{% block title %}New Request{% endblock %}
+{% block page_title %}New Leave Request{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Left Column: Form (8 cols) -->
+    <div class="col-12 col-lg-8">
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">
+                    <i class="bi bi-calendar-plus"></i>
+                    Leave Details
+                </h2>
+                <span class="matte-pill pill-teal">Live GB Holidays</span>
+            </div>
+
+            <div class="saas-card-body">
+                {% if form.non_field_errors or form.errors %}
+                <div class="matte-alert matte-alert-danger mb-4" role="alert">
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="bi bi-exclamation-octagon-fill mt-1 flex-shrink-0"></i>
+                        <ul class="mb-0 ps-3 small">
+                            {% for error in form.non_field_errors %}
+                                <li class="mb-1">{{ error }}</li>
+                            {% endfor %}
+                            {% for field in form %}
+                                {% for error in field.errors %}
+                                    <li class="mb-1"><strong>{{ field.label }}:</strong> {{ error }}</li>
+                                {% endfor %}
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                {% endif %}
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <div class="row g-3">
+                        <div class="col-12 col-md-7">
+                            <label for="{{ form.employee.id_for_label }}" class="form-label">Employee</label>
+                            {{ form.employee }}
+                            {% if form.employee.errors %}
+                                <div class="text-danger small mt-1">{{ form.employee.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12 col-md-5">
+                            <label for="{{ form.leave_type.id_for_label }}" class="form-label">Leave Type</label>
+                            {{ form.leave_type }}
+                            {% if form.leave_type.errors %}
+                                <div class="text-danger small mt-1">{{ form.leave_type.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label for="{{ form.start_date.id_for_label }}" class="form-label">Start Date</label>
+                            {{ form.start_date }}
+                            {% if form.start_date.errors %}
+                                <div class="text-danger small mt-1">{{ form.start_date.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label for="{{ form.end_date.id_for_label }}" class="form-label">End Date</label>
+                            {{ form.end_date }}
+                            {% if form.end_date.errors %}
+                                <div class="text-danger small mt-1">{{ form.end_date.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-4 mt-4 border-top" style="border-color: var(--border-color) !important;">
+                        <a href="{% url 'leave_list' %}" class="btn btn-matte-outline">Cancel</a>
+                        <button type="submit" class="btn btn-primary-matte d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-check2-circle"></i>
+                            <span>Submit Request</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Compact Leave Policy (4 cols) -->
+    <div class="col-12 col-lg-4">
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">
+                    <i class="bi bi-shield-check"></i>
+                    Leave Policy
+                </h2>
+            </div>
+
+            <div class="saas-card-body">
+                <ul class="policy-list">
+                    <li>
+                        <i class="bi bi-calendar-range"></i>
+                        <span><strong>Dates:</strong> Start &le; End, on/after joining date</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-calendar2-x"></i>
+                        <span><strong>Boundaries:</strong> No weekend or holiday start/end</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-clock-history"></i>
+                        <span><strong>Long Weekend:</strong> Max 3 working days next to a holiday</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-bell"></i>
+                        <span><strong>Notice:</strong> 14d (&gt;5d) &middot; 2d (&le;5d) &middot; 0d (Sick)</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-pie-chart"></i>
+                        <span><strong>Quota &amp; Overlap:</strong> Within balance, no approved overlap</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-people"></i>
+                        <span><strong>Coverage:</strong> Dept &ge; min staff every day</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-cloud-check"></i>
+                        <span><strong>Holiday API:</strong> Live GB feed (rejects if offline)</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
