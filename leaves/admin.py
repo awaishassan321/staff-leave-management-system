@@ -43,10 +43,10 @@ class DepartmentAdmin(ModelAdmin):
 
 @admin.register(Employee)
 class EmployeeAdmin(ModelAdmin):
-    list_display = ("name", "department", "annual_leave_quota", "joining_date")
+    list_display = ("name", "user", "department", "annual_leave_quota", "joining_date")
     list_filter = ("department", "joining_date")
-    search_fields = ("name", "department__name")
-    list_select_related = ("department",)
+    search_fields = ("name", "user__username", "department__name")
+    list_select_related = ("department", "user")
     ordering = ("name",)
 
 

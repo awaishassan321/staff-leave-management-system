@@ -39,7 +39,17 @@ python manage.py test
 python manage.py runserver
 ```
 
-Visit `http://127.0.0.1:8000/` to open the dashboard. To use `/admin/`, create a superuser with `python manage.py createsuperuser`.
+Visit `http://127.0.0.1:8000/` to open the login screen (`http://127.0.0.1:8000/login/`).
+
+### Role-Based Portals & Demo Credentials
+
+`python manage.py seed_data` provisions accounts across three distinct portals while keeping all leave validation centralized in `leaves/services.py`:
+
+| Role | Login (`username / password`) | Portal & Permissions |
+|---|---|---|
+| **Admin** | `admin` / `admin123` | Full Manager Dashboard (`/`) + Django Unfold Admin (`/admin/`) for Departments, Employees, Quotas, Users & Groups |
+| **HR Manager** | `manager` / `manager123` | Executive Dashboard (`/`), All Leave Requests with Approve/Reject (`/leaves/`), Employee Directory (`/employees/`), Department Coverage (`/departments/`) |
+| **Employee** | `alice` / `employee123` *(all 12 employees: `<firstname>` / `employee123`)* | Personal Employee Portal (`/my-portal/`) showing only own leave balance, own request history, team status, and UK holidays; `/leaves/new/` is locked to their own profile; Approve/Reject actions return HTTP `403 Forbidden` |
 
 ---
 

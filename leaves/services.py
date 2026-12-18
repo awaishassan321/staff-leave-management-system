@@ -546,3 +546,80 @@ def get_department_summaries(days_ahead: int = 7) -> list[dict]:
             }
         )
     return summaries
+
+
+def get_employee_portal_data(
+    employee: Employee,
+    year: int | None = None,
+    status_filter: str = "all",
+) -> dict:
+    """
+    Return scoped self-service dashboard data for a single logged-in employee:
+    personal quota breakdown, own leave requests, status counts, holiday feed,
+    and high-level department staffing status today.
+    """
+    today = date.today()
+    target_year = year if year is not None else today.year
+
+    remaining = get_remaining_annual_quota(employee, year=target_year)
+    used = employee.annual_leave_quota - remaining
+    used_pct = (
+        min(100, max(0, round((used / employee.annual_leave_quota) * 100)))
+        if employee.annual_leave_quota > 0
+        else 0
+    )
+
+    base_requests = LeaveRequest.objects.filter(employee=employee).order_by("-start_date", "-id")
+    counts = {
+        "all": base_requests.count(),
+        "pending": base_requests.filter(status=LeaveRequest.Status.PENDING).count(),
+        "approved": base_requests.filter(status=LeaveRequest.Status.APPROVED).count(),
+        "rejected": base_requests.filter(status=LeaveRequest.Status.REJECTED).count(),
+    }
+
+    valid_statuses = {choice for choice, _ in LeaveRequest.Status.choices}
+    normalized_status = status_filter.lower() if status_filter else "all"
+    if normalized_status not in valid_statuses:
+        normalized_status = "all"
+
+    leave_requests = (
+        base_requests
+        if normalized_status == "all"
+        else base_requests.filter(status=normalized_status)
+    )
+
+    department = employee.department
+    dept_total = department.employees.count()
+    dept_off_today = (
+        LeaveRequest.objects.filter(
+            employee__department=department,
+            status=LeaveRequest.Status.APPROVED,
+            start_date__lte=today,
+            end_date__gte=today,
+        )
+        .values("employee_id")
+        .distinct()
+        .count()
+    )
+    dept_present_today = dept_total - dept_off_today
+
+    return {
+        "today": today,
+        "year": target_year,
+        "employee": employee,
+        "quota": employee.annual_leave_quota,
+        "used_days": used,
+        "remaining_days": remaining,
+        "used_pct": used_pct,
+        "counts": counts,
+        "selected_status": normalized_status,
+        "leave_requests": leave_requests,
+        "holiday_info": get_holiday_dashboard_info(),
+        "department_status": {
+            "department": department,
+            "total_staff": dept_total,
+            "present_today": dept_present_today,
+            "min_staff_present": department.min_staff_present,
+            "is_understaffed": dept_present_today < department.min_staff_present,
+        },
+    }

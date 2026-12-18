@@ -1,0 +1,120 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — LeaveDesk</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{% static 'css/styles.css' %}" rel="stylesheet">
+</head>
+<body>
+<div class="auth-shell">
+    <div class="auth-wrapper">
+        {% if messages %}
+        <div class="mb-3">
+            {% for message in messages %}
+            <div class="matte-alert matte-alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% elif message.tags == 'success' %}success{% else %}info{% endif %} mb-2" role="alert">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="brand-mark">
+                        <i class="bi bi-calendar2-check"></i>
+                    </span>
+                    <span class="brand-name">LeaveDesk</span>
+                </div>
+                <span class="sidebar-region-pill">UK &middot; GB</span>
+            </div>
+
+            <div class="auth-body">
+                <h1 class="h5 fw-bold mb-3" style="color: var(--text-primary); letter-spacing: -0.02em;">Sign in</h1>
+
+                {% if form.non_field_errors %}
+                <div class="matte-alert matte-alert-danger mb-3 small" role="alert">
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% if next %}
+                        <input type="hidden" name="next" value="{{ next }}">
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label for="{{ form.username.id_for_label }}" class="form-label">Username</label>
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                            <div class="text-danger small mt-1">{{ form.username.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="{{ form.password.id_for_label }}" class="form-label">Password</label>
+                        {{ form.password }}
+                        {% if form.password.errors %}
+                            <div class="text-danger small mt-1">{{ form.password.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-matte w-100 py-2">
+                        Sign In
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Compact Demo Credentials -->
+        <div class="demo-cred-card">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="small fw-semibold text-uppercase" style="color: var(--text-muted); letter-spacing: 0.05em; font-size: 0.7rem;">
+                    Demo Accounts
+                </span>
+                <span class="matte-pill pill-neutral" style="font-size: 0.68rem;">Click to fill</span>
+            </div>
+            <div class="demo-cred-row">
+                <div>
+                    <span class="matte-pill pill-indigo me-1">Admin</span>
+                    <code class="text-secondary">admin / admin123</code>
+                </div>
+                <button type="button" class="btn-demo-fill" onclick="fillLogin('admin', 'admin123')">Use</button>
+            </div>
+            <div class="demo-cred-row">
+                <div>
+                    <span class="matte-pill pill-emerald me-1">Manager</span>
+                    <code class="text-secondary">manager / manager123</code>
+                </div>
+                <button type="button" class="btn-demo-fill" onclick="fillLogin('manager', 'manager123')">Use</button>
+            </div>
+            <div class="demo-cred-row">
+                <div>
+                    <span class="matte-pill pill-teal me-1">Employee</span>
+                    <code class="text-secondary">alice / employee123</code>
+                </div>
+                <button type="button" class="btn-demo-fill" onclick="fillLogin('alice', 'employee123')">Use</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function fillLogin(username, password) {
+    document.getElementById("id_username").value = username;
+    document.getElementById("id_password").value = password;
+}
+</script>
+</body>
+</html>

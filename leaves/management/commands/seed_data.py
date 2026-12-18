@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 
+from django.contrib.auth.models import Group, User
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -96,6 +97,7 @@ class Command(BaseCommand):
         ]
         employees = {}
         emp_created = 0
+        users_created = 0
         for name, dept_name, quota, joining_date in employees_spec:
             emp, created = Employee.objects.get_or_create(
                 name=name,
@@ -105,9 +107,67 @@ class Command(BaseCommand):
                     "joining_date": joining_date,
                 },
             )
-            employees[name] = emp
             if created:
                 emp_created += 1
+
+            # Create and link a standard Employee portal login (first name lowercase)
+            first_name, *rest = name.split(" ")
+            last_name = " ".join(rest)
+            username = first_name.lower()
+            emp_user, u_created = User.objects.get_or_create(
+                username=username,
+                defaults={
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "email": f"{username}@leavedesk.local",
+                    "is_staff": False,
+                    "is_superuser": False,
+                },
+            )
+            if u_created:
+                emp_user.set_password("employee123")
+                emp_user.save()
+                users_created += 1
+
+            if emp.user_id != emp_user.id:
+                emp.user = emp_user
+                emp.save(update_fields=["user"])
+
+            employees[name] = emp
+
+        # 2b. Demo Admin & HR Manager accounts (idempotent; never overwrites existing passwords)
+        hr_group, _ = Group.objects.get_or_create(name="HR Managers")
+
+        admin_user, admin_created = User.objects.get_or_create(
+            username="admin",
+            defaults={
+                "first_name": "System",
+                "last_name": "Admin",
+                "email": "admin@leavedesk.local",
+                "is_staff": True,
+                "is_superuser": True,
+            },
+        )
+        if admin_created:
+            admin_user.set_password("admin123")
+            admin_user.save()
+            users_created += 1
+
+        manager_user, manager_created = User.objects.get_or_create(
+            username="manager",
+            defaults={
+                "first_name": "HR",
+                "last_name": "Manager",
+                "email": "manager@leavedesk.local",
+                "is_staff": True,
+                "is_superuser": False,
+            },
+        )
+        if manager_created:
+            manager_user.set_password("manager123")
+            manager_user.save()
+            users_created += 1
+        manager_user.groups.add(hr_group)
 
         # Helper anchor dates relative to today so seeded scenarios stay valid anytime
         active_start = _shift_weekdays(_prev_or_same_weekday(today), -1)
@@ -259,9 +319,11 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(
                 f"Seed complete: {dept_created} departments, {emp_created} employees, "
-                f"and {lr_created} leave requests created "
+                f"{users_created} user accounts, and {lr_created} leave requests created "
                 f"(totals: {Department.objects.count()} departments, "
                 f"{Employee.objects.count()} employees, "
-                f"{LeaveRequest.objects.count()} leave requests)."
+                f"{LeaveRequest.objects.count()} leave requests).\n"
+                "Demo logins -> Admin: admin/admin123 | Manager: manager/manager123 | "
+                "Employee: alice/employee123 (all employees use firstname/employee123)"
             )
         )

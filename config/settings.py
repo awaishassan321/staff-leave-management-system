@@ -65,6 +65,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'leaves.context_processors.role_context',
             ],
         },
     },
@@ -123,6 +124,11 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # External Public Holiday API configuration (Nager.Date)
 HOLIDAY_COUNTRY_CODE = 'GB'
+
+# Authentication redirects
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'dashboard'
+LOGOUT_REDIRECT_URL = 'login'
 
 # Django Unfold Admin UI configuration
 UNFOLD = {

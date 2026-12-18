@@ -1,7 +1,33 @@
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm
 
 from .models import Employee, LeaveRequest
 from .services import HolidayAPIError, LeaveValidationError, validate_leave_request
+
+
+class LoginForm(AuthenticationForm):
+    username = forms.CharField(
+        label="Username",
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "Enter username",
+                "autofocus": True,
+                "autocomplete": "username",
+            }
+        ),
+    )
+    password = forms.CharField(
+        label="Password",
+        strip=False,
+        widget=forms.PasswordInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "Enter password",
+                "autocomplete": "current-password",
+            }
+        ),
+    )
 
 
 class LeaveRequestForm(forms.ModelForm):
@@ -21,17 +47,30 @@ class LeaveRequestForm(forms.ModelForm):
             ),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, locked_employee: Employee | None = None, **kwargs):
         super().__init__(*args, **kwargs)
         self.calculated_working_days = None
-        self.fields["employee"].queryset = Employee.objects.select_related("department").order_by(
-            "name"
-        )
-        self.fields["employee"].empty_label = "Select an employee..."
+        self.locked_employee = locked_employee
+
+        if locked_employee is not None:
+            self.fields["employee"].queryset = Employee.objects.filter(
+                pk=locked_employee.pk
+            ).select_related("department")
+            self.fields["employee"].initial = locked_employee
+            self.fields["employee"].empty_label = None
+            self.fields["employee"].disabled = True
+        else:
+            self.fields["employee"].queryset = Employee.objects.select_related(
+                "department"
+            ).order_by("name")
+            self.fields["employee"].empty_label = "Select an employee..."
 
     def clean(self):
         cleaned_data = super().clean()
-        employee = cleaned_data.get("employee")
+        employee = self.locked_employee if self.locked_employee is not None else cleaned_data.get("employee")
+        if self.locked_employee is not None:
+            cleaned_data["employee"] = self.locked_employee
+
         leave_type = cleaned_data.get("leave_type")
         start_date = cleaned_data.get("start_date")
         end_date = cleaned_data.get("end_date")
@@ -58,6 +97,8 @@ class LeaveRequestForm(forms.ModelForm):
 
     def save(self, commit: bool = True) -> LeaveRequest:
         instance = super().save(commit=False)
+        if self.locked_employee is not None:
+            instance.employee = self.locked_employee
         if self.calculated_working_days is not None:
             instance.working_days = self.calculated_working_days
         if not instance.pk:

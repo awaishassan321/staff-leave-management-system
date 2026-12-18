@@ -73,7 +73,7 @@
                     </div>
 
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-4 mt-4 border-top" style="border-color: var(--border-color) !important;">
-                        <a href="{% url 'leave_list' %}" class="btn btn-matte-outline">Cancel</a>
+                        <a href="{% if is_manager %}{% url 'leave_list' %}{% else %}{% url 'employee_portal' %}{% endif %}" class="btn btn-matte-outline">Cancel</a>
                         <button type="submit" class="btn btn-primary-matte d-inline-flex align-items-center gap-2">
                             <i class="bi bi-check2-circle"></i>
                             <span>Submit Request</span>

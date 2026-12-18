@@ -2,6 +2,7 @@ from datetime import date
 from unittest.mock import MagicMock, patch
 
 import requests
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
@@ -671,6 +672,13 @@ class DashboardServiceTests(TestCase):
 
 class ViewsAndWorkflowTests(TestCase):
     def setUp(self):
+        self.manager_user = User.objects.create_user(
+            username="hr_manager",
+            password="Password123!",
+            is_staff=True,
+        )
+        self.client.force_login(self.manager_user)
+
         self.dept = Department.objects.create(name="Operations", min_staff_present=2)
         self.emp1 = Employee.objects.create(
             name="Ian",
@@ -803,3 +811,138 @@ class ViewsAndWorkflowTests(TestCase):
         self.assertRedirects(resp3, reverse("leave_list"))
         req3.refresh_from_db()
         self.assertEqual(req3.status, LeaveRequest.Status.REJECTED)
+
+
+class RoleAccessAndPortalTests(TestCase):
+    def setUp(self):
+        self.dept = Department.objects.create(name="Engineering", min_staff_present=1)
+        self.manager_user = User.objects.create_user(
+            username="mgr",
+            password="Password123!",
+            is_staff=True,
+        )
+        self.emp1_user = User.objects.create_user(
+            username="alice_u",
+            password="Password123!",
+            is_staff=False,
+        )
+        self.emp2_user = User.objects.create_user(
+            username="bob_u",
+            password="Password123!",
+            is_staff=False,
+        )
+        self.emp1 = Employee.objects.create(
+            user=self.emp1_user,
+            name="Alice Morgan",
+            department=self.dept,
+            annual_leave_quota=20,
+            joining_date=date(2024, 1, 1),
+        )
+        self.emp2 = Employee.objects.create(
+            user=self.emp2_user,
+            name="Bob Carter",
+            department=self.dept,
+            annual_leave_quota=20,
+            joining_date=date(2024, 1, 1),
+        )
+
+    def test_anonymous_users_are_redirected_to_login(self):
+        for url_name in (
+            "dashboard",
+            "employee_portal",
+            "leave_list",
+            "leave_create",
+            "employee_list",
+            "department_list",
+        ):
+            resp = self.client.get(reverse(url_name))
+            self.assertEqual(resp.status_code, 302)
+            self.assertIn(reverse("login"), resp.url)
+
+    @patch("leaves.services.requests.get")
+    def test_login_redirects_by_role_and_logout_clears_session(self, mock_get):
+        mock_get.side_effect = make_mock_nager_get()
+
+        # Employee login -> employee_portal
+        emp_login = self.client.post(
+            reverse("login"),
+            data={"username": "alice_u", "password": "Password123!"},
+        )
+        self.assertRedirects(emp_login, reverse("employee_portal"))
+
+        # Logout -> login
+        logout_resp = self.client.post(reverse("logout"))
+        self.assertRedirects(logout_resp, reverse("login"))
+
+        # Manager login -> dashboard
+        mgr_login = self.client.post(
+            reverse("login"),
+            data={"username": "mgr", "password": "Password123!"},
+        )
+        self.assertRedirects(mgr_login, reverse("dashboard"))
+
+    @patch("leaves.services.requests.get")
+    def test_employee_portal_shows_only_own_leaves_and_blocks_manager_routes(self, mock_get):
+        mock_get.side_effect = make_mock_nager_get()
+
+        own_leave = LeaveRequest.objects.create(
+            employee=self.emp1,
+            leave_type=LeaveRequest.LeaveType.ANNUAL,
+            start_date=date(2026, 6, 15),
+            end_date=date(2026, 6, 16),
+            working_days=2,
+            status=LeaveRequest.Status.PENDING,
+        )
+        other_leave = LeaveRequest.objects.create(
+            employee=self.emp2,
+            leave_type=LeaveRequest.LeaveType.SICK,
+            start_date=date(2026, 7, 1),
+            end_date=date(2026, 7, 2),
+            working_days=2,
+            status=LeaveRequest.Status.PENDING,
+        )
+
+        self.client.force_login(self.emp1_user)
+
+        # Employee portal loads and contains only own leave
+        portal_resp = self.client.get(reverse("employee_portal"))
+        self.assertEqual(portal_resp.status_code, 200)
+        self.assertContains(portal_resp, "15 Jun 2026")
+        self.assertNotContains(portal_resp, "1 Jul 2026")
+
+        # Manager-only routes redirect employee to employee_portal
+        for url_name in ("dashboard", "leave_list", "employee_list", "department_list"):
+            r = self.client.get(reverse(url_name))
+            self.assertRedirects(r, reverse("employee_portal"))
+
+        # Employee cannot approve/reject leaves (HTTP 403 Forbidden)
+        forbid_resp = self.client.post(
+            reverse("leave_update_status", args=[other_leave.pk]),
+            data={"action": "approve"},
+        )
+        self.assertEqual(forbid_resp.status_code, 403)
+        other_leave.refresh_from_db()
+        self.assertEqual(other_leave.status, LeaveRequest.Status.PENDING)
+        self.assertEqual(own_leave.status, LeaveRequest.Status.PENDING)
+
+    @patch("leaves.services.date", make_fake_date(date(2026, 6, 1)))
+    @patch("leaves.services.requests.get")
+    def test_employee_leave_submission_is_locked_to_self(self, mock_get):
+        mock_get.side_effect = make_mock_nager_get()
+
+        self.client.force_login(self.emp1_user)
+        # Attempt to tamper employee field with emp2.pk -> must still save for emp1!
+        resp = self.client.post(
+            reverse("leave_create"),
+            data={
+                "employee": self.emp2.pk,
+                "leave_type": LeaveRequest.LeaveType.ANNUAL,
+                "start_date": "2026-06-15",
+                "end_date": "2026-06-16",
+            },
+        )
+        self.assertRedirects(resp, reverse("employee_portal"))
+        created = LeaveRequest.objects.get()
+        self.assertEqual(created.employee, self.emp1)
+        self.assertEqual(created.working_days, 2)
+        self.assertEqual(created.status, LeaveRequest.Status.PENDING)

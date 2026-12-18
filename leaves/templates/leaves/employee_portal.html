@@ -1,0 +1,277 @@
+{% extends "leaves/base.html" %}
+
+{% block title %}My Portal{% endblock %}
+{% block page_title %}My Leave Portal{% endblock %}
+
+{% block content %}
+{% if unlinked_account %}
+<div class="saas-card">
+    <div class="empty-state">
+        <div class="empty-state-icon"><i class="bi bi-person-x"></i></div>
+        <div class="fw-semibold text-dark">Account not linked to an employee profile</div>
+        <div class="small text-secondary mt-1">Ask an administrator to link your user account in the Admin Panel.</div>
+    </div>
+</div>
+{% else %}
+<!-- Top KPI Summary Row -->
+<div class="row g-3 mb-4">
+    <!-- 1. Remaining Annual Balance -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <span class="kpi-label">Remaining ({{ current_year }})</span>
+                <span class="kpi-icon {% if portal.remaining_days <= 3 %}kpi-icon-crimson{% elif portal.remaining_days <= 6 %}kpi-icon-amber{% else %}kpi-icon-emerald{% endif %}">
+                    <i class="bi bi-calendar-check"></i>
+                </span>
+            </div>
+            <div>
+                <div class="kpi-value tabular-nums mb-1">{{ portal.remaining_days }}d</div>
+                <div class="kpi-meta tabular-nums">of {{ portal.quota }}d annual quota</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Used Days + Progress -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <span class="kpi-label">Used Annual</span>
+                <span class="kpi-icon kpi-icon-primary">
+                    <i class="bi bi-pie-chart"></i>
+                </span>
+            </div>
+            <div>
+                <div class="d-flex align-items-baseline justify-content-between mb-2">
+                    <div class="kpi-value tabular-nums">{{ portal.used_days }}d</div>
+                    <span class="small text-secondary fw-semibold tabular-nums">{{ portal.used_pct }}%</span>
+                </div>
+                <div class="quota-progress">
+                    <div
+                        class="quota-progress-bar {% if portal.remaining_days <= 3 or portal.used_pct >= 80 %}bar-crimson{% elif portal.remaining_days <= 6 or portal.used_pct >= 55 %}bar-amber{% else %}bar-emerald{% endif %}"
+                        style="width: {{ portal.used_pct }}%;"
+                    ></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Pending Requests -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <span class="kpi-label">Pending</span>
+                <span class="kpi-icon kpi-icon-amber">
+                    <i class="bi bi-hourglass-split"></i>
+                </span>
+            </div>
+            <div>
+                <div class="kpi-value tabular-nums mb-1">{{ portal.counts.pending }}</div>
+                <div class="kpi-meta tabular-nums">{{ portal.counts.approved }} approved &middot; {{ portal.counts.rejected }} rejected</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Today's Holiday Status -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <span class="kpi-label">Today</span>
+                <span class="kpi-icon {% if portal.holiday_info.api_error %}kpi-icon-amber{% elif portal.holiday_info.is_today_holiday %}kpi-icon-teal{% elif portal.holiday_info.is_today_weekend %}kpi-icon-primary{% else %}kpi-icon-emerald{% endif %}">
+                    <i class="bi {% if portal.holiday_info.api_error %}bi-cloud-slash{% elif portal.holiday_info.is_today_holiday %}bi-calendar-event{% else %}bi-briefcase{% endif %}"></i>
+                </span>
+            </div>
+            <div>
+                {% if portal.holiday_info.api_error %}
+                    <div class="kpi-value kpi-value-sm mb-2">API Offline</div>
+                    <span class="matte-pill pill-amber">Holiday feed error</span>
+                {% elif portal.holiday_info.is_today_holiday %}
+                    <div class="kpi-value kpi-value-sm mb-2">{{ portal.holiday_info.today_holiday.name }}</div>
+                    <span class="matte-pill pill-teal">Public Holiday</span>
+                {% elif portal.holiday_info.is_today_weekend %}
+                    <div class="kpi-value kpi-value-sm mb-2">Weekend</div>
+                    <span class="matte-pill pill-neutral">Non-working</span>
+                {% else %}
+                    <div class="kpi-value kpi-value-sm mb-2">Working Day</div>
+                    <span class="matte-pill pill-emerald">Regular day</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Two-Column Grid -->
+<div class="row g-4">
+    <!-- Left: My Leave Requests (8 cols) -->
+    <div class="col-12 col-lg-8">
+        <div class="saas-card">
+            <div class="saas-card-header flex-wrap">
+                <div class="d-flex align-items-center gap-2">
+                    <h2 class="saas-card-title">
+                        <i class="bi bi-list-check"></i>
+                        My Leave Requests
+                    </h2>
+                    <span class="matte-pill pill-neutral tabular-nums">{{ portal.counts.all }}</span>
+                </div>
+
+                <div class="filter-tabs" role="tablist" aria-label="Filter my leaves">
+                    <a href="{% url 'employee_portal' %}?status=all" class="filter-tab {% if portal.selected_status == 'all' %}active{% endif %}">
+                        <span>All</span>
+                        <span class="filter-tab-count tabular-nums">{{ portal.counts.all }}</span>
+                    </a>
+                    <a href="{% url 'employee_portal' %}?status=pending" class="filter-tab {% if portal.selected_status == 'pending' %}active{% endif %}">
+                        <span>Pending</span>
+                        <span class="filter-tab-count tabular-nums">{{ portal.counts.pending }}</span>
+                    </a>
+                    <a href="{% url 'employee_portal' %}?status=approved" class="filter-tab {% if portal.selected_status == 'approved' %}active{% endif %}">
+                        <span>Approved</span>
+                        <span class="filter-tab-count tabular-nums">{{ portal.counts.approved }}</span>
+                    </a>
+                    <a href="{% url 'employee_portal' %}?status=rejected" class="filter-tab {% if portal.selected_status == 'rejected' %}active{% endif %}">
+                        <span>Rejected</span>
+                        <span class="filter-tab-count tabular-nums">{{ portal.counts.rejected }}</span>
+                    </a>
+                </div>
+            </div>
+
+            {% if portal.leave_requests %}
+                <div class="table-responsive">
+                    <table class="table saas-table">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Dates</th>
+                                <th class="text-end">Days</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for leave in portal.leave_requests %}
+                            <tr>
+                                <td>
+                                    {% if leave.leave_type == 'annual' %}
+                                        <span class="matte-pill pill-indigo">Annual</span>
+                                    {% elif leave.leave_type == 'sick' %}
+                                        <span class="matte-pill pill-teal">Sick</span>
+                                    {% else %}
+                                        <span class="matte-pill pill-neutral">Unpaid</span>
+                                    {% endif %}
+                                </td>
+                                <td class="tabular-nums text-secondary">
+                                    {{ leave.start_date|date:"j M Y" }} &ndash; {{ leave.end_date|date:"j M Y" }}
+                                </td>
+                                <td class="text-end tabular-nums fw-bold">{{ leave.working_days }}d</td>
+                                <td>
+                                    {% if leave.status == 'approved' %}
+                                        <span class="matte-pill pill-emerald">
+                                            <span class="status-dot"></span> Approved
+                                        </span>
+                                    {% elif leave.status == 'pending' %}
+                                        <span class="matte-pill pill-amber">
+                                            <span class="status-dot"></span> Pending
+                                        </span>
+                                    {% else %}
+                                        <span class="matte-pill pill-crimson">
+                                            <span class="status-dot"></span> Rejected
+                                        </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
+                    <div class="fw-semibold text-dark mb-3">No leave requests</div>
+                    <a href="{% url 'leave_create' %}" class="btn btn-primary-matte btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i> Request Leave
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right: Team Snapshot & Upcoming Holidays (4 cols) -->
+    <div class="col-12 col-lg-4 d-flex flex-column gap-4">
+        <!-- My Department Card -->
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">
+                    <i class="bi bi-building"></i>
+                    {{ portal.department_status.department.name }}
+                </h2>
+                {% if portal.department_status.is_understaffed %}
+                    <span class="matte-pill pill-crimson">Understaffed</span>
+                {% else %}
+                    <span class="matte-pill pill-emerald">Healthy</span>
+                {% endif %}
+            </div>
+            <div class="saas-card-body">
+                <div class="row g-2">
+                    <div class="col-4">
+                        <div class="dept-stat-box">
+                            <div class="dept-stat-value tabular-nums">{{ portal.department_status.total_staff }}</div>
+                            <div class="dept-stat-label">Staff</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="dept-stat-box">
+                            <div class="dept-stat-value tabular-nums">{{ portal.department_status.min_staff_present }}</div>
+                            <div class="dept-stat-label">Min Floor</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="dept-stat-box {% if portal.department_status.is_understaffed %}stat-danger{% else %}stat-healthy{% endif %}">
+                            <div class="dept-stat-value tabular-nums">{{ portal.department_status.present_today }}</div>
+                            <div class="dept-stat-label">Present</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="small text-secondary mt-3 tabular-nums">
+                    Joined: <strong class="text-dark">{{ portal.employee.joining_date|date:"j M Y" }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Holidays -->
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">
+                    <i class="bi bi-calendar2-week"></i>
+                    Upcoming Holidays
+                </h2>
+                <span class="matte-pill pill-teal">UK &middot; GB</span>
+            </div>
+
+            {% if portal.holiday_info.api_error %}
+                <div class="saas-card-body">
+                    <div class="matte-alert matte-alert-warning mb-0 small">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        Holiday API unavailable
+                    </div>
+                </div>
+            {% elif portal.holiday_info.upcoming_holidays %}
+                <div>
+                    {% for holiday in portal.holiday_info.upcoming_holidays %}
+                    <div class="matte-list-item">
+                        <div>
+                            <div class="fw-semibold text-dark small">{{ holiday.name }}</div>
+                            <div class="small text-secondary tabular-nums">{{ holiday.date|date:"D, j M Y" }}</div>
+                        </div>
+                        <span class="matte-pill pill-teal tabular-nums">
+                            In {{ holiday.days_remaining }}d
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <div class="small text-secondary">No upcoming holidays</div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

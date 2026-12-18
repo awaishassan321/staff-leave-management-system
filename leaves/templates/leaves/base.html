@@ -18,7 +18,7 @@
 <div class="app-shell">
     <!-- Desktop Fixed Navy Sidebar -->
     <aside class="sidebar d-none d-lg-flex">
-        <a href="{% url 'dashboard' %}" class="sidebar-brand">
+        <a href="{% if is_manager %}{% url 'dashboard' %}{% else %}{% url 'employee_portal' %}{% endif %}" class="sidebar-brand">
             <span class="brand-mark">
                 <i class="bi bi-calendar2-check"></i>
             </span>
@@ -26,58 +26,7 @@
         </a>
 
         <nav class="sidebar-nav" aria-label="Main navigation">
-            <div class="nav-section-label">Workspace</div>
-            <a href="{% url 'dashboard' %}" class="sidebar-link {% if url_name == 'dashboard' %}active{% endif %}">
-                <i class="bi bi-grid-1x2"></i>
-                <span>Dashboard</span>
-            </a>
-            <a href="{% url 'leave_create' %}" class="sidebar-link {% if url_name == 'leave_create' %}active{% endif %}">
-                <i class="bi bi-plus-square"></i>
-                <span>New Request</span>
-            </a>
-            <a href="{% url 'leave_list' %}" class="sidebar-link {% if url_name == 'leave_list' %}active{% endif %}">
-                <i class="bi bi-list-check"></i>
-                <span>Leave Requests</span>
-            </a>
-
-            <div class="nav-section-label">Directory</div>
-            <a href="{% url 'employee_list' %}" class="sidebar-link {% if url_name == 'employee_list' %}active{% endif %}">
-                <i class="bi bi-people"></i>
-                <span>Employees</span>
-            </a>
-            <a href="{% url 'department_list' %}" class="sidebar-link {% if url_name == 'department_list' %}active{% endif %}">
-                <i class="bi bi-building"></i>
-                <span>Departments</span>
-            </a>
-
-            <div class="nav-section-label">System</div>
-            <a href="{% url 'admin:index' %}" class="sidebar-link">
-                <i class="bi bi-sliders"></i>
-                <span>Admin Panel</span>
-            </a>
-        </nav>
-
-        <div class="sidebar-footer">
-            <div class="d-flex align-items-center justify-content-between">
-                <span>Holidays</span>
-                <span class="sidebar-region-pill">UK &middot; GB</span>
-            </div>
-        </div>
-    </aside>
-
-    <!-- Mobile Offcanvas Navy Sidebar -->
-    <div class="offcanvas offcanvas-start sidebar-offcanvas d-lg-none" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
-        <div class="offcanvas-header py-3">
-            <a href="{% url 'dashboard' %}" class="d-flex align-items-center gap-2 text-decoration-none" id="mobileSidebarLabel">
-                <span class="brand-mark">
-                    <i class="bi bi-calendar2-check"></i>
-                </span>
-                <span class="brand-name">LeaveDesk</span>
-            </a>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-        </div>
-        <div class="offcanvas-body p-0 d-flex flex-column">
-            <nav class="sidebar-nav" aria-label="Mobile navigation">
+            {% if is_manager %}
                 <div class="nav-section-label">Workspace</div>
                 <a href="{% url 'dashboard' %}" class="sidebar-link {% if url_name == 'dashboard' %}active{% endif %}">
                     <i class="bi bi-grid-1x2"></i>
@@ -107,7 +56,122 @@
                     <i class="bi bi-sliders"></i>
                     <span>Admin Panel</span>
                 </a>
+            {% else %}
+                <div class="nav-section-label">Employee Portal</div>
+                <a href="{% url 'employee_portal' %}" class="sidebar-link {% if url_name == 'employee_portal' %}active{% endif %}">
+                    <i class="bi bi-person-badge"></i>
+                    <span>My Portal</span>
+                </a>
+                <a href="{% url 'leave_create' %}" class="sidebar-link {% if url_name == 'leave_create' %}active{% endif %}">
+                    <i class="bi bi-plus-square"></i>
+                    <span>Request Leave</span>
+                </a>
+            {% endif %}
+        </nav>
+
+        <div class="sidebar-footer">
+            {% if request.user.is_authenticated %}
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <div class="text-truncate">
+                    <div class="sidebar-user-name text-truncate">
+                        {% if employee_profile %}{{ employee_profile.name }}{% else %}{{ request.user.get_full_name|default:request.user.username }}{% endif %}
+                    </div>
+                    <span class="sidebar-role-badge mt-1">{{ user_role_label }}</span>
+                </div>
+                <span class="sidebar-region-pill">GB</span>
+            </div>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-sidebar-logout">
+                    <i class="bi bi-box-arrow-right"></i>
+                    <span>Sign Out</span>
+                </button>
+            </form>
+            {% else %}
+            <div class="d-flex align-items-center justify-content-between">
+                <span>Holidays</span>
+                <span class="sidebar-region-pill">UK &middot; GB</span>
+            </div>
+            {% endif %}
+        </div>
+    </aside>
+
+    <!-- Mobile Offcanvas Navy Sidebar -->
+    <div class="offcanvas offcanvas-start sidebar-offcanvas d-lg-none" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
+        <div class="offcanvas-header py-3">
+            <a href="{% if is_manager %}{% url 'dashboard' %}{% else %}{% url 'employee_portal' %}{% endif %}" class="d-flex align-items-center gap-2 text-decoration-none" id="mobileSidebarLabel">
+                <span class="brand-mark">
+                    <i class="bi bi-calendar2-check"></i>
+                </span>
+                <span class="brand-name">LeaveDesk</span>
+            </a>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-0 d-flex flex-column">
+            <nav class="sidebar-nav" aria-label="Mobile navigation">
+                {% if is_manager %}
+                    <div class="nav-section-label">Workspace</div>
+                    <a href="{% url 'dashboard' %}" class="sidebar-link {% if url_name == 'dashboard' %}active{% endif %}">
+                        <i class="bi bi-grid-1x2"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="{% url 'leave_create' %}" class="sidebar-link {% if url_name == 'leave_create' %}active{% endif %}">
+                        <i class="bi bi-plus-square"></i>
+                        <span>New Request</span>
+                    </a>
+                    <a href="{% url 'leave_list' %}" class="sidebar-link {% if url_name == 'leave_list' %}active{% endif %}">
+                        <i class="bi bi-list-check"></i>
+                        <span>Leave Requests</span>
+                    </a>
+
+                    <div class="nav-section-label">Directory</div>
+                    <a href="{% url 'employee_list' %}" class="sidebar-link {% if url_name == 'employee_list' %}active{% endif %}">
+                        <i class="bi bi-people"></i>
+                        <span>Employees</span>
+                    </a>
+                    <a href="{% url 'department_list' %}" class="sidebar-link {% if url_name == 'department_list' %}active{% endif %}">
+                        <i class="bi bi-building"></i>
+                        <span>Departments</span>
+                    </a>
+
+                    <div class="nav-section-label">System</div>
+                    <a href="{% url 'admin:index' %}" class="sidebar-link">
+                        <i class="bi bi-sliders"></i>
+                        <span>Admin Panel</span>
+                    </a>
+                {% else %}
+                    <div class="nav-section-label">Employee Portal</div>
+                    <a href="{% url 'employee_portal' %}" class="sidebar-link {% if url_name == 'employee_portal' %}active{% endif %}">
+                        <i class="bi bi-person-badge"></i>
+                        <span>My Portal</span>
+                    </a>
+                    <a href="{% url 'leave_create' %}" class="sidebar-link {% if url_name == 'leave_create' %}active{% endif %}">
+                        <i class="bi bi-plus-square"></i>
+                        <span>Request Leave</span>
+                    </a>
+                {% endif %}
             </nav>
+
+            {% if request.user.is_authenticated %}
+            <div class="sidebar-footer mt-auto">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                    <div class="text-truncate">
+                        <div class="sidebar-user-name text-truncate">
+                            {% if employee_profile %}{{ employee_profile.name }}{% else %}{{ request.user.get_full_name|default:request.user.username }}{% endif %}
+                        </div>
+                        <span class="sidebar-role-badge mt-1">{{ user_role_label }}</span>
+                    </div>
+                    <span class="sidebar-region-pill">GB</span>
+                </div>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-sidebar-logout">
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span>Sign Out</span>
+                    </button>
+                </form>
+            </div>
+            {% endif %}
         </div>
     </div>
 
@@ -136,7 +200,7 @@
                 {% if url_name != 'leave_create' %}
                 <a href="{% url 'leave_create' %}" class="btn btn-primary-matte btn-sm d-inline-flex align-items-center gap-1">
                     <i class="bi bi-plus-lg"></i>
-                    <span class="d-none d-md-inline">New Request</span>
+                    <span class="d-none d-md-inline">{% if is_manager %}New Request{% else %}Request Leave{% endif %}</span>
                     <span class="d-md-none">New</span>
                 </a>
                 {% endif %}

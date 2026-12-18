@@ -845,3 +845,120 @@ body {
     font-weight: 600;
     margin-top: 0.2rem;
 }
+
+/* ---------- Sidebar User Footer & Auth Page ---------- */
+
+.sidebar-user-name {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #F8FAFC;
+    line-height: 1.25;
+}
+
+.sidebar-role-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    background-color: var(--sidebar-surface);
+    color: #93C5FD;
+}
+
+.btn-sidebar-logout {
+    width: 100%;
+    margin-top: 0.65rem;
+    padding: 0.42rem 0.7rem;
+    border-radius: 7px;
+    background-color: var(--sidebar-surface);
+    border: 1px solid #334155;
+    color: #CBD5E1;
+    font-size: 0.8rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.btn-sidebar-logout:hover {
+    background-color: #334155;
+    color: #FFFFFF;
+}
+
+.auth-shell {
+    min-height: 100vh;
+    background-color: var(--bg-canvas);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 1rem;
+}
+
+.auth-wrapper {
+    width: 100%;
+    max-width: 420px;
+}
+
+.auth-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    overflow: hidden;
+}
+
+.auth-header {
+    background-color: var(--sidebar-bg);
+    padding: 1.45rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.auth-body {
+    padding: 1.5rem;
+}
+
+.demo-cred-card {
+    margin-top: 1rem;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    box-shadow: var(--card-shadow);
+    padding: 0.9rem 1.1rem;
+}
+
+.demo-cred-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.42rem 0;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.8rem;
+}
+
+.demo-cred-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.btn-demo-fill {
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.18rem 0.55rem;
+    border-radius: 6px;
+}
+
+.btn-demo-fill:hover {
+    background-color: var(--primary-soft);
+    border-color: var(--primary-border);
+    color: var(--primary);
+}
