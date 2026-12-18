@@ -47,8 +47,8 @@ Visit `http://127.0.0.1:8000/` to open the login screen (`http://127.0.0.1:8000/
 
 | Role | Login (`username / password`) | Portal & Permissions |
 |---|---|---|
-| **Admin** | `admin` / `admin123` | Full Manager Dashboard (`/`) + Django Unfold Admin (`/admin/`) for Departments, Employees, Quotas, Users & Groups |
-| **HR Manager** | `manager` / `manager123` | Executive Dashboard (`/`), All Leave Requests with Approve/Reject (`/leaves/`), Employee Directory (`/employees/`), Department Coverage (`/departments/`) |
+| **Superadmin** | `superadmin` *(fresh seed: `admin123`)* | Full Executive Dashboard (`/`) + **Django Unfold Admin (`/admin/`)** for Departments, Employees, Quotas, Users & Groups |
+| **Manager** | `manager` / `manager123` | Executive Dashboard (`/`), All Leave Requests with Approve/Reject (`/leaves/`), Employee Directory (`/employees/`), Department Coverage (`/departments/`) — `/admin/` access is blocked |
 | **Employee** | `alice` / `employee123` *(all 12 employees: `<firstname>` / `employee123`)* | Personal Employee Portal (`/my-portal/`) showing only own leave balance, own request history, team status, and UK holidays; `/leaves/new/` is locked to their own profile; Approve/Reject actions return HTTP `403 Forbidden` |
 
 ---

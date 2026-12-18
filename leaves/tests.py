@@ -2,7 +2,7 @@ from datetime import date
 from unittest.mock import MagicMock, patch
 
 import requests
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.test import TestCase
 from django.urls import reverse
 
@@ -672,11 +672,13 @@ class DashboardServiceTests(TestCase):
 
 class ViewsAndWorkflowTests(TestCase):
     def setUp(self):
+        hr_group, _ = Group.objects.get_or_create(name="HR Managers")
         self.manager_user = User.objects.create_user(
             username="hr_manager",
             password="Password123!",
-            is_staff=True,
+            is_staff=False,
         )
+        self.manager_user.groups.add(hr_group)
         self.client.force_login(self.manager_user)
 
         self.dept = Department.objects.create(name="Operations", min_staff_present=2)
@@ -816,11 +818,18 @@ class ViewsAndWorkflowTests(TestCase):
 class RoleAccessAndPortalTests(TestCase):
     def setUp(self):
         self.dept = Department.objects.create(name="Engineering", min_staff_present=1)
+        hr_group, _ = Group.objects.get_or_create(name="HR Managers")
+        self.superadmin_user = User.objects.create_superuser(
+            username="sa_user",
+            email="sa@example.com",
+            password="Password123!",
+        )
         self.manager_user = User.objects.create_user(
             username="mgr",
             password="Password123!",
-            is_staff=True,
+            is_staff=False,
         )
+        self.manager_user.groups.add(hr_group)
         self.emp1_user = User.objects.create_user(
             username="alice_u",
             password="Password123!",
@@ -946,3 +955,24 @@ class RoleAccessAndPortalTests(TestCase):
         self.assertEqual(created.employee, self.emp1)
         self.assertEqual(created.working_days, 2)
         self.assertEqual(created.status, LeaveRequest.Status.PENDING)
+
+    @patch("leaves.services.requests.get")
+    def test_superadmin_vs_manager_admin_panel_separation(self, mock_get):
+        mock_get.side_effect = make_mock_nager_get()
+
+        # Manager sees Manager Dashboard without Admin Panel link and cannot access /admin/
+        self.client.force_login(self.manager_user)
+        mgr_dash = self.client.get(reverse("dashboard"))
+        self.assertEqual(mgr_dash.status_code, 200)
+        self.assertNotContains(mgr_dash, "Admin Panel")
+        mgr_admin = self.client.get("/admin/")
+        self.assertEqual(mgr_admin.status_code, 302)
+        self.assertIn("/admin/login/", mgr_admin.url)
+
+        # Superadmin sees Admin Panel link and accesses /admin/ with HTTP 200
+        self.client.force_login(self.superadmin_user)
+        sa_dash = self.client.get(reverse("dashboard"))
+        self.assertEqual(sa_dash.status_code, 200)
+        self.assertContains(sa_dash, "Admin Panel")
+        sa_admin = self.client.get("/admin/")
+        self.assertEqual(sa_admin.status_code, 200)

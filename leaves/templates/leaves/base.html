@@ -51,11 +51,13 @@
                     <span>Departments</span>
                 </a>
 
+                {% if is_superadmin %}
                 <div class="nav-section-label">System</div>
                 <a href="{% url 'admin:index' %}" class="sidebar-link">
                     <i class="bi bi-sliders"></i>
                     <span>Admin Panel</span>
                 </a>
+                {% endif %}
             {% else %}
                 <div class="nav-section-label">Employee Portal</div>
                 <a href="{% url 'employee_portal' %}" class="sidebar-link {% if url_name == 'employee_portal' %}active{% endif %}">
@@ -134,11 +136,13 @@
                         <span>Departments</span>
                     </a>
 
+                    {% if is_superadmin %}
                     <div class="nav-section-label">System</div>
                     <a href="{% url 'admin:index' %}" class="sidebar-link">
                         <i class="bi bi-sliders"></i>
                         <span>Admin Panel</span>
                     </a>
+                    {% endif %}
                 {% else %}
                     <div class="nav-section-label">Employee Portal</div>
                     <a href="{% url 'employee_portal' %}" class="sidebar-link {% if url_name == 'employee_portal' %}active{% endif %}">

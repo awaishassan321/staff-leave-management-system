@@ -135,22 +135,22 @@ class Command(BaseCommand):
 
             employees[name] = emp
 
-        # 2b. Demo Admin & HR Manager accounts (idempotent; never overwrites existing passwords)
+        # 2b. Demo Superadmin & HR Manager accounts (strict 3-role separation)
         hr_group, _ = Group.objects.get_or_create(name="HR Managers")
 
-        admin_user, admin_created = User.objects.get_or_create(
-            username="admin",
+        superadmin_user, superadmin_created = User.objects.get_or_create(
+            username="superadmin",
             defaults={
-                "first_name": "System",
+                "first_name": "Super",
                 "last_name": "Admin",
-                "email": "admin@leavedesk.local",
+                "email": "superadmin@leavedesk.local",
                 "is_staff": True,
                 "is_superuser": True,
             },
         )
-        if admin_created:
-            admin_user.set_password("admin123")
-            admin_user.save()
+        if superadmin_created:
+            superadmin_user.set_password("admin123")
+            superadmin_user.save()
             users_created += 1
 
         manager_user, manager_created = User.objects.get_or_create(
@@ -159,7 +159,7 @@ class Command(BaseCommand):
                 "first_name": "HR",
                 "last_name": "Manager",
                 "email": "manager@leavedesk.local",
-                "is_staff": True,
+                "is_staff": False,
                 "is_superuser": False,
             },
         )
@@ -167,6 +167,10 @@ class Command(BaseCommand):
             manager_user.set_password("manager123")
             manager_user.save()
             users_created += 1
+        elif manager_user.is_staff or manager_user.is_superuser:
+            manager_user.is_staff = False
+            manager_user.is_superuser = False
+            manager_user.save(update_fields=["is_staff", "is_superuser"])
         manager_user.groups.add(hr_group)
 
         # Helper anchor dates relative to today so seeded scenarios stay valid anytime
@@ -323,7 +327,7 @@ class Command(BaseCommand):
                 f"(totals: {Department.objects.count()} departments, "
                 f"{Employee.objects.count()} employees, "
                 f"{LeaveRequest.objects.count()} leave requests).\n"
-                "Demo logins -> Admin: admin/admin123 | Manager: manager/manager123 | "
-                "Employee: alice/employee123 (all employees use firstname/employee123)"
+                "Demo logins -> Superadmin: superadmin (fresh seed: admin123) | "
+                "Manager: manager/manager123 | Employee: alice/employee123"
             )
         )
